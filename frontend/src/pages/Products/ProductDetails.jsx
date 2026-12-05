@@ -30,6 +30,88 @@ import {
   stripHtml,
 } from "../../utils/products";
 
+const extractDescriptionParts = (html = "") => {
+  if (!html) {
+    return { images: [], textHtml: "", plainText: "" };
+  }
+
+  if (typeof window === "undefined" || !isHtmlContent(html)) {
+    return {
+      images: [],
+      textHtml: "",
+      plainText: stripHtml(html).trim(),
+    };
+  }
+
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(html, "text/html");
+
+  const imgNodes = Array.from(doc.querySelectorAll("img"));
+  const images = imgNodes
+    .map((img, index) => ({
+      id: index,
+      src: resolveAssetUrl(img.getAttribute("src") || ""),
+      alt: img.getAttribute("alt") || "Product description image",
+    }))
+    .filter((item) => item.src);
+
+  // Remove images so the text description contains no <img> tags
+  imgNodes.forEach((img) => img.remove());
+
+  const textHtml = doc.body.innerHTML.trim();
+  const plainText = (doc.body.textContent || "").replace(/\s+/g, " ").trim();
+
+  return { images, textHtml, plainText };
+};
+
+const DescriptionText = ({ html, fallback, className = "mt-4" }) => {
+  const { textHtml, plainText } = useMemo(
+    () => extractDescriptionParts(html),
+    [html],
+  );
+
+  if (isHtmlContent(html)) {
+    if (!plainText) return null;
+    return (
+      <div
+        className={`prose-product space-y-3 text-sm leading-7 text-text-secondary [&_a]:text-warning [&_h2]:text-xl [&_h2]:font-bold [&_h3]:text-lg [&_h3]:font-semibold [&_iframe]:aspect-video [&_iframe]:w-full [&_iframe]:rounded-xl ${className}`}
+        dangerouslySetInnerHTML={{ __html: textHtml }}
+      />
+    );
+  }
+
+  const text = fallback || stripHtml(html);
+  if (!text) return null;
+
+  return (
+    <p
+      className={`text-sm leading-7 text-text-secondary sm:text-base ${className}`}
+    >
+      {text}
+    </p>
+  );
+};
+
+const DescriptionImages = ({ html }) => {
+  const { images } = useMemo(() => extractDescriptionParts(html), [html]);
+
+  if (!images.length) return null;
+
+  return (
+    <div className='mt-4 space-y-4'>
+      {images.map((image) => (
+        <img
+          key={image.id}
+          src={image.src}
+          alt={image.alt}
+          className='max-w-full rounded-xl'
+          loading='lazy'
+        />
+      ))}
+    </div>
+  );
+};
+
 const Gallery = ({
   images,
   title,
@@ -127,22 +209,6 @@ const Gallery = ({
     )}
   </div>
 );
-
-const RichDescription = ({ html, fallback }) => {
-  if (isHtmlContent(html)) {
-    return (
-      <div
-        className='prose-product mt-4 space-y-3 text-sm leading-7 text-text-secondary [&_a]:text-warning [&_h2]:text-xl [&_h2]:font-bold [&_h3]:text-lg [&_h3]:font-semibold [&_iframe]:aspect-video [&_iframe]:w-full [&_iframe]:rounded-xl [&_img]:rounded-xl [&_img]:max-w-full'
-        dangerouslySetInnerHTML={{ __html: html }}
-      />
-    );
-  }
-  return (
-    <p className='mt-4 text-sm leading-7 text-text-secondary sm:text-base'>
-      {fallback || stripHtml(html)}
-    </p>
-  );
-};
 
 export const ProductDetails = () => {
   const dispatch = useDispatch();
@@ -289,6 +355,9 @@ export const ProductDetails = () => {
     );
   }
 
+  const hasDescriptionImages =
+    extractDescriptionParts(product.description).images.length > 0;
+
   return (
     <div className='site-container bg-background py-5 text-text md:py-8'>
       <SeoHead
@@ -298,10 +367,7 @@ export const ProductDetails = () => {
         type='product'
         jsonLd={jsonLd}
       />
-      <nav
-        className='page-breadcrumb'
-        aria-label='Breadcrumb'
-      >
+      <nav className='page-breadcrumb' aria-label='Breadcrumb'>
         <Link to={ROUTES.HOME} className='transition-colors hover:text-warning'>
           Home
         </Link>
@@ -375,36 +441,15 @@ export const ProductDetails = () => {
                   ? ` / ${product.subcategory.replace(/-/g, " ")}`
                   : ""}
               </p>
-              <h1 className='page-title'>
-                {title}
-              </h1>
-              {product.subtitle && (
-                <p className='mt-2 text-[13px] leading-6 text-text-muted'>
-                  {product.subtitle}
-                </p>
-              )}
 
-              <div className='my-6 flex items-center gap-2 border-b border-border pb-6'>
-                <div
-                  className='flex text-warning'
-                  aria-label={`${product.rating} out of 5 stars`}
-                >
-                  {[...Array(5)].map((_, index) => (
-                    <Icon
-                      key={index}
-                      name='star'
-                      size={4}
-                      className={`cursor-default ${index < Math.floor(product.rating || 0) ? "fill-warning" : "text-border"}`}
-                    />
-                  ))}
-                </div>
-                <strong className='text-sm text-text'>
-                  {Number(product.rating || 0).toFixed(1)}
-                </strong>
-                <span className='text-xs text-text-muted'>
-                  ({product.reviewsCount || reviews.length || 0} reviews)
-                </span>
-              </div>
+              <h1 className='page-title'>{title}</h1>
+
+              {/* Text-only description directly after title */}
+              <DescriptionText
+                html={product.description}
+                fallback={product.descriptionText}
+                className='mt-3 mb-5'
+              />
 
               <div className='mb-6 flex flex-wrap items-center gap-3'>
                 <span className='text-xl font-bold text-warning sm:text-2xl'>
@@ -538,15 +583,17 @@ export const ProductDetails = () => {
           </section>
 
           <section className='border-t border-border pt-10'>
-            <h2 className='text-2xl font-bold text-text-primary'>
-              Description
-            </h2>
-            <RichDescription
-              html={product.description}
-              fallback={product.descriptionText || product.description}
-            />
+            {/* Images extracted from product.description below Description heading */}
+            {hasDescriptionImages && (
+              <div className='mb-10'>
+                <h2 className='text-2xl font-bold text-text-primary'>
+                  Description
+                </h2>
+                <DescriptionImages html={product.description} />
+              </div>
+            )}
 
-            <h2 className='mt-10 text-2xl font-bold text-text-primary'>
+            <h2 className='text-2xl font-bold text-text-primary'>
               Specifications
             </h2>
             {specs.length ? (
