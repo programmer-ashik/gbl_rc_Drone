@@ -541,7 +541,7 @@ export const ProductDetails = () => {
                   size='xm'
                   disabled={isOutOfStock}
                   onClick={() => addCart(true)}
-                  className='rounded-xl border border-border px-3 py-3 font-semibold disabled:opacity-50 cursor-pointer'
+                  className='rounded-xl bg-green-800 border border-border px-3 py-3 font-semibold disabled:opacity-50 cursor-pointer'
                 >
                   Buy Now
                 </Button>
