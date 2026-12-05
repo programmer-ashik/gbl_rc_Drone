@@ -444,14 +444,7 @@ export const ProductDetails = () => {
 
               <h1 className='page-title'>{title}</h1>
 
-              {/* Text-only description directly after title */}
-              <DescriptionText
-                html={product.description}
-                fallback={product.descriptionText}
-                className='mt-3 mb-5'
-              />
-
-              <div className='mb-6 flex flex-wrap items-center gap-3'>
+              <div className='m-6 flex flex-wrap items-center gap-3'>
                 <span className='text-xl font-bold text-warning sm:text-2xl'>
                   ৳{price.toLocaleString()}
                 </span>
@@ -499,7 +492,12 @@ export const ProductDetails = () => {
                   </div>
                 </div>
               )}
-
+              {/* Text-only description directly after title */}
+              <DescriptionText
+                html={product.description}
+                fallback={product.descriptionText}
+                className='mt-3 mb-5'
+              />
               <div className='mb-8 flex flex-col gap-3 sm:flex-row'>
                 <div className='flex h-12 items-center justify-between rounded-xl bg-background-secondary p-1 sm:w-36'>
                   <button
@@ -556,7 +554,7 @@ export const ProductDetails = () => {
                 ) : null}
               </div>
 
-              <div className='grid grid-cols-2 gap-3 sm:grid-cols-3'>
+              <div className='grid grid-cols-2 gap-3 sm:grid-cols-2'>
                 <div className='rounded-xl bg-background-secondary p-4'>
                   <span className='block text-xs text-text-muted'>SKU</span>
                   <strong className='mt-1 block text-sm text-text'>
@@ -570,14 +568,14 @@ export const ProductDetails = () => {
                       (product.isCombo ? "combo" : "single")}
                   </strong>
                 </div>
-                <div className='rounded-xl bg-background-secondary p-4'>
+                {/* <div className='rounded-xl bg-background-secondary p-4'>
                   <span className='block text-xs text-text-muted'>
                     Available
                   </span>
                   <strong className='mt-1 block text-sm text-text'>
                     {stock} units
                   </strong>
-                </div>
+                </div> */}
               </div>
             </div>
           </section>
